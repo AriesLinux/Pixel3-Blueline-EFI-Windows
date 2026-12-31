@@ -187,11 +187,23 @@ Pixel3-Blueline-EFI-Windows/
 
 ---
 
-## 已知限制与后续计划
-- [x] **在 WinPE 中验证原生 `UFS0`（119 GB 机身存储）识别**：已于测试版 DSDT 中验证 `storufs.sys` 正常识别全部 6 个 UFS LUN（`Disk 0..5 Online`）；但随后执行 `wpeutil shutdown` 时设备掉入 `9008 (EDL)`，**出于安全考虑暂不将 `UFS0` 合入默认预编译 UEFI**，待确认彻底断电恢复及查明 `PEP0 UFS0 D3 / PSCI_SYSTEM_OFF` 关机根因后再推进。
-- [ ] **修复从 TWRP 热重启进 UEFI 的花屏问题**：计划在 `Pixel3Dxe.c` 中对比冷/热启动 MDSS (`0x0AE00000`) 管道寄存器差异并主动重置扫描格式。
-- [ ] **安装完整版 Windows 10/11 ARM64**：需先确保屏蔽/修复不安全的关机下电路径（或换用带安全断电验证的设备）再继续推进。
-- [ ] **更多外设驱动适配**：USB OTG / 电池电量 / 充电管理 / Wi-Fi 等。
+## 当前瓶颈与后续计划（Roadmap）
+
+### 当前遇到的主要瓶颈
+1. **Pixel 3 关机下电触发 `Qualcomm 9008 (EDL)` 的高危硬件限制**：
+   - 在实机成功验证 `UFS0` 识别 119 GB 全部 6 个 LUN 后，于 WinPE 执行 `wpeutil shutdown` 并拔线，设备随后掉入无法通过软件退出的 `Qualcomm HS-USB QDLoader 9008 (EDL)` 模式（硬复位后仍立即回落 9008）；
+   - 由于 Google 从未公开零售版 Pixel 3 的签名 Firehose 引导文件（`HWID 0x0008B0E100420004`），纯软件无法对硬件级 9008 进行刷机修复。当前测试机正在尝试彻底物理断电池电恢复，若确认硬件损坏将更换拆机主板继续推进。
+2. **热重启显示管道冲突**：从 TWRP 直接热重启进 UEFI 仍可能花屏，需手动硬复位进 Fastboot。
+3. **其余外设尚未移植**：USB 主机/OTG、电池电量与充电管理、GPU 硬件加速、Wi-Fi / 蓝牙 / 音频尚未启用。
+
+### 未来计划（下一步打算做的事）
+- [x] **WinPE 下原生 `UFS0` 机身存储验证**：已实机通过 `diskpart` 识别全 6 个 UFS LUN（119 GB `Disk 0` + GPT）；出于安全考虑暂未合入默认预编译 UEFI。
+- [ ] **恢复/更换测试机主板并加固固件防 9008 机制**：
+  - 在 DSDT 中移除 `PEP0` 对 `UFS0` 的 `DSTATE 3` 关机断电动作，防止 Windows 下电时序异常拉断 UFS 供电轨；
+  - 在 UEFI 固件层将 `EfiResetShutdown` 安全重定向为重启，并在系统层彻底禁用危险关机路径。
+- [ ] **先在 QEMU ARM64 虚拟机完成系统镜像离线预演**：在写入真机前，先用 QEMU `aarch64` + UEFI 验证完整版 Windows 10 ARM64（19041）镜像展开、双启动 BCD、`Unattend.xml` 免断网直进桌面、测试根证书与驱动库注入，大幅降低真机试错成本。
+- [ ] **在 Pixel 3 实体机跑通完整版 Windows 10 ARM64 + 开机原生触控**：结合已验证的 `UFS0`、`I2C3._DEP={PEP0, QGP0}` 及自带 `Instance\3` 参数的 `qci2c850`，实现从开机即带原生触控的完整版 Windows 10 桌面。
+- [ ] **修复 TWRP 热重启花屏并逐步适配更多外设**：排查 MDSS (`0x0AE00000`) 管道状态重置，并在进入完整版 Windows 后逐步推进 USB、电池/充电、GPU、Wi-Fi/蓝牙及音频驱动。
 
 ---
 
