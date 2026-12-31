@@ -154,7 +154,7 @@ static void LayoutTiles(void) {
         L"\x4EFB\x52A1\x7BA1\x7406",   /* 任务管理 */
         L"\x6CE8\x518C\x8868",         /* 注册表 */
         L"\x91CD\x542F\x624B\x673A",   /* 重启手机 */
-        L"\x5173\x673A"                /* 关机 */
+        L"\x5B89\x5168\x9000\x51FA"    /* 安全退出 */
     };
     const WCHAR* subs[NUM_TILES] = {
         L"TouchFM",
@@ -165,7 +165,7 @@ static void LayoutTiles(void) {
         L"taskmgr.exe",
         L"regedit.exe",
         L"Reboot",
-        L"Shutdown"
+        L"No Shutdown"
     };
     COLORREF cols[NUM_TILES] = {
         RGB(245, 158, 11),  /* Amber - File Manager */
@@ -357,10 +357,16 @@ static void LaunchTileAction(int idx) {
             LaunchExe(L"X:\\Windows\\System32\\wpeutil.exe reboot", L"X:\\Windows\\System32", FALSE);
         }
         break;
-    case 8: /* Shutdown */
-        if (MessageBoxW(g_deskWnd, L"\x786E\x5B9A\x8981\x5173\x95ED Pixel 3 \x7535\x6E90\x5417\xFF1F", L"\x5173\x673A\x786E\x8BA4", MB_YESNO | MB_ICONWARNING | MB_TOPMOST) == IDYES) {
-            LaunchExe(L"X:\\Windows\\System32\\wpeutil.exe shutdown", L"X:\\Windows\\System32", FALSE);
-        }
+    case 8: /* Safe Exit warning (wpeutil shutdown disabled to prevent Pixel 3 EDL 9008!) */
+        MessageBoxW(
+            g_deskWnd,
+            L"\x5DF2\x7981\x7528 WinPE \x5173\x673A\xFF08\x9632\x6B62\x6389\x5165 9008\xFF09\xFF01\r\n\r\n"
+            L"\x5207\x52FF\x5728 Pixel 3 WinPE \x4E2D\x6267\x884C wpeutil shutdown\x3002\r\n"
+            L"\x5982\x9700\x5173\x673A\xFF0C\x8BF7\x70B9\x300C\x91CD\x542F\x624B\x673A\x300D\x6216\x957F\x6309\x7535\x6E90+\x97F3\x91CF\x51CF\x8FDB\x5165 Fastboot\xFF0C\r\n"
+            L"\x518D\x5728\x539F\x5382 Fastboot \x83DC\x5355\x9009\x62E9 Power off\x3002",
+            L"\x5B89\x5168\x63D0\x793A - \x7981\x6B62\x76F4\x63A5\x5173\x673A",
+            MB_OK | MB_ICONWARNING | MB_TOPMOST
+        );
         break;
     }
 }

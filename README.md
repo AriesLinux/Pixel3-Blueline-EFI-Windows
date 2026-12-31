@@ -7,6 +7,17 @@
 [![OS](https://img.shields.io/badge/OS-Windows%2010%2019041%20ARM64%20WinPE-0078D6)]()
 [![Touch](https://img.shields.io/badge/Touch-ST%20FTM5%20Native%20HID-brightgreen)]()
 
+> [!CAUTION]
+> **极高风险警告 — 仅限可承受报废风险的备用研究机！切勿在主力机上尝试！**
+>
+> 1. **严禁在 WinPE / Windows 环境下执行关机操作（`wpeutil shutdown` / `shutdown /s`）！**
+>    在 2026-12-31 的实机测试中，我们在 DSDT 启用 `UFS0` 并成功于 `diskpart` 识别全部 6 个 UFS LUN（119 GB 主磁盘）后，点击了 WinPE 桌面上的「关机」按钮（触发 `wpeutil shutdown` → `PEP0` 下电 `UFS0 D3` + UEFI `PSCI_SYSTEM_OFF`），手机随后黑屏无法开机并掉入 **`Qualcomm HS-USB QDLoader 9008 (EDL)`** 模式（长按电源键 + 音量减硬复位后仍立即回落 9008）。
+> 2. **Google Pixel 3 (`blueline`) 存在已知的原厂 9008 硬件通病且无公开救砖文件**：
+>    Pixel 3 这一批 2018 年的 UFS 2.1 闪存芯片在社区中存在极高的突发性 9008 故障率（大量纯原厂安卓机器也会在某次关机或重启后掉入 9008）；同时 **Google 从未公开 Pixel 3 的签名 Firehose (`.elf`) 救砖引导程序**，一旦触发硬件级 9008，纯软件（含 QFIL / Sahara / `edl`）均无法刷机救回。
+> 3. **安全退出铁律**：
+>    - 如需退出 WinPE，**切勿点关机**，请一律点击 **「重启手机」** 或直接**长按「电源键 + 音量减」约 10 秒硬重启进 Fastboot**，再在手机原厂 Fastboot 菜单中使用音量键选择 **`Power off`** 安全关机！
+>    - 本仓库中的 `pe_shell/PixelDesktop.c` 及预编译 `PixelDesktop.exe` 现已移除 `wpeutil shutdown` 调用并替换为安全提示拦截；预编译 `uefi/prebuilt/boot-blueline.img` 保持为**未启用 `UFS0`** 的稳定触控验证版。
+
 ---
 
 ## 实机效果展示
@@ -151,7 +162,9 @@ Pixel3-Blueline-EFI-Windows/
 ### 安全红线（务必遵守）
 1. **绝不执行 `fastboot flash`**！全程仅使用 `fastboot boot uefi/prebuilt/boot-blueline.img` 临时引导，重启手机即可回到原厂系统。
 2. **切勿修改或删除 `/dev/block/sda` 的 1~20 号原厂分区**；分区前务必用 `sgdisk` / `dd` 备份原始 GPT 分区表。
-3. **从 TWRP 切回 UEFI 前请手动硬复位**：TWRP 内核显示驱动会改变 MDSS/DSI 状态，直接 `adb reboot bootloader` 热重启进 UEFI 容易花屏；请长按手机 **「电源键 + 音量减」约 10 秒** 触发 PMIC 冷复位进入 Fastboot 后再执行：
+3. **严禁在 WinPE / Windows 中执行关机（`wpeutil shutdown` / `shutdown /s`）**！尤其是启用了 `UFS0` 驱动时，Windows `PEP0` 下电时序与 UEFI `PSCI_SYSTEM_OFF` 可能导致 PMIC/UFS 异常锁存或诱发 Pixel 3 掉入无法用软件救回的 `Qualcomm 9008 (EDL)` 模式。需要关机时请先硬重启回原厂 Fastboot，再在 Fastboot 菜单选择 `Power off`。
+4. **仅限备用机操作，自担硬件变砖风险**：Pixel 3 原厂 UFS 闪存老化存在突发 9008 通病，且无公开签名 Firehose 救砖文件，请务必提前备份所有重要数据，勿用主力机折腾。
+5. **从 TWRP 切回 UEFI 前请手动硬复位**：TWRP 内核显示驱动会改变 MDSS/DSI 状态，直接 `adb reboot bootloader` 热重启进 UEFI 容易花屏；请长按手机 **「电源键 + 音量减」约 10 秒** 触发 PMIC 冷复位进入 Fastboot 后再执行：
    ```powershell
    fastboot reboot bootloader
    fastboot boot uefi\prebuilt\boot-blueline.img
@@ -175,8 +188,9 @@ Pixel3-Blueline-EFI-Windows/
 ---
 
 ## 已知限制与后续计划
+- [x] **在 WinPE 中验证原生 `UFS0`（119 GB 机身存储）识别**：已于测试版 DSDT 中验证 `storufs.sys` 正常识别全部 6 个 UFS LUN（`Disk 0..5 Online`）；但随后执行 `wpeutil shutdown` 时设备掉入 `9008 (EDL)`，**出于安全考虑暂不将 `UFS0` 合入默认预编译 UEFI**，待确认彻底断电恢复及查明 `PEP0 UFS0 D3 / PSCI_SYSTEM_OFF` 关机根因后再推进。
 - [ ] **修复从 TWRP 热重启进 UEFI 的花屏问题**：计划在 `Pixel3Dxe.c` 中对比冷/热启动 MDSS (`0x0AE00000`) 管道寄存器差异并主动重置扫描格式。
-- [ ] **安装完整版 Windows 10/11 ARM64**：在已验证的 UEFI + 触控基础上展开完整系统部署。
+- [ ] **安装完整版 Windows 10/11 ARM64**：需先确保屏蔽/修复不安全的关机下电路径（或换用带安全断电验证的设备）再继续推进。
 - [ ] **更多外设驱动适配**：USB OTG / 电池电量 / 充电管理 / Wi-Fi 等。
 
 ---
