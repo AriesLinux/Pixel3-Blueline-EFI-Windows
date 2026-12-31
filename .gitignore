@@ -1,0 +1,23 @@
+# Large proprietary / copyrighted Windows & OEM binaries (DO NOT COMMIT)
+*.wim
+*.cab
+*.msi
+*.iso
+*.ttf
+*.ttc
+*.pfx
+*.p12
+*.cer
+*.crt
+*.key
+*devcfg*.bin
+*qupfw*.bin
+*gpt_backup*.bin
+*.bak
+*.orig
+*.obj
+*.o
+__pycache__/
+*.pyc
+output/
+wim_mount/
